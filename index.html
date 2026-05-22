@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yarden Lab — Brand Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --esp:       #360F11;
+  --esp-mid:   #2b0c0e;
+  --sienna:    #682D1B;
+  --sienna-lt: #8a4028;
+  --cream:     #F3EBE2;
+  --cream-bg:  #F6F2EE;
+  --dusk:      #D8D5D2;
+  --gold:      #C08B5C;
+  --gold-lt:   #d4a574;
+  --surface:   #FFFFFF;
+  --border:    #E8E3DC;
+  --border-lt: #F0ECE7;
+  --txt1:      #1C0B09;
+  --txt2:      #7A6A65;
+  --txt3:      #B0A49F;
+  --green:     #2A7A4F;
+  --green-bg:  #EAF5EF;
+  --red:       #B83838;
+  --red-bg:    #FAEAEA;
+  --amber:     #A0680A;
+  --amber-bg:  #FBF2E4;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; }
+
+body {
+  font-family: 'Inter', 'Segoe UI Variable', system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  background: var(--cream-bg);
+  color: var(--txt1);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ══ TOPBAR ══════════════════════════════════════════════ */
+.topbar {
+  height: 54px;
+  background: var(--esp);
+  display: flex;
+  align-items: center;
+  padding: 0 22px;
+  gap: 18px;
+  flex-shrink: 0;
+  border-bottom: 1px solid rgba(255,255,255,.05);
+}
+
+.logo-wrap { height: 28px; display: flex; align-items: center; flex-shrink: 0; }
+.logo-wrap svg { height: 28px; width: auto; }
+
+.sep { width: 1px; height: 18px; background: rgba(255,255,255,.1); flex-shrink: 0; }
+
+.mod-tag {
+  font-size: 10px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase;
+  color: rgba(243,235,226,.38);
+}
+
+.nav-tabs { display: flex; gap: 2px; margin-left: auto; }
+.tab-btn {
+  height: 30px; padding: 0 13px; border: none; border-radius: 6px;
+  font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500;
+  color: rgba(243,235,226,.45); background: transparent; cursor: pointer;
+  transition: background .15s, color .15s; white-space: nowrap;
+}
+.tab-btn:hover { color: rgba(243,235,226,.8); background: rgba(255,255,255,.07); }
+.tab-btn.active { background: rgba(104,45,27,.7); color: var(--cream); }
+
+.topbar-right { display: flex; align-items: center; gap: 12px; margin-left: 18px; flex-shrink: 0; }
+.period-ctrl { display: flex; gap: 2px; background: rgba(255,255,255,.07); border-radius: 6px; padding: 3px; }
+.pb {
+  height: 24px; padding: 0 9px; border: none; border-radius: 4px; cursor: pointer;
+  font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 500;
+  color: rgba(243,235,226,.38); background: transparent; transition: all .15s;
+}
+.pb.active { background: var(--sienna); color: var(--cream); }
+.live-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: #4cba7a;
+  box-shadow: 0 0 7px rgba(76,186,122,.55);
+  animation: blink 2.4s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+/* ══ SUBBAR ══════════════════════════════════════════════ */
+.subbar {
+  height: 32px; background: var(--surface); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 22px; gap: 6px; flex-shrink: 0;
+}
+.sb-label { font-size: 11.5px; font-weight: 400; color: var(--txt2); }
+.sb-value { font-size: 11.5px; font-weight: 600; color: var(--txt1); }
+.sb-dot-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--dusk); }
+.sb-live { font-size: 11.5px; font-weight: 500; color: var(--green); display: flex; align-items: center; gap: 5px; }
+.sb-live::before { content: '●'; font-size: 8px; }
+
+/* ══ BODY SCROLL AREA ════════════════════════════════════ */
+.body-wrap {
+  flex: 1; overflow: hidden; position: relative;
+}
+.view {
+  position: absolute; inset: 0;
+  overflow-y: auto; overflow-x: hidden;
+  padding: 18px 20px 28px;
+  opacity: 0; transform: translateY(8px);
+  transition: opacity .28s ease, transform .28s ease;
+  pointer-events: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dusk) transparent;
+}
+.view::-webkit-scrollbar { width: 4px; }
+.view::-webkit-scrollbar-thumb { background: var(--dusk); border-radius: 2px; }
+.view::-webkit-scrollbar-track { background: transparent; }
+.view.active { opacity: 1; transform: translateY(0); pointer-events: all; }
+
+/* ══ CARDS ═══════════════════════════════════════════════ */
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 16px 18px;
+}
+.card-hd { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+.card-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 16px; font-weight: 500; color: var(--txt1); letter-spacing: .01em;
+}
+.card-sub {
+  font-size: 11px; font-weight: 500; letter-spacing: .07em; text-transform: uppercase;
+  color: var(--txt3); margin-top: 2px;
+}
+.badge {
+  font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  padding: 3px 9px; border-radius: 20px;
+  background: rgba(104,45,27,.07); color: var(--sienna); border: 1px solid rgba(104,45,27,.15);
+  white-space: nowrap;
+}
+.badge.gold { background: rgba(192,139,92,.1); color: var(--gold); border-color: rgba(192,139,92,.28); }
+.badge.green { background: var(--green-bg); color: var(--green); border-color: rgba(42,122,79,.2); }
+.badge.blue { background: rgba(62,120,200,.08); color: #3E78C8; border-color: rgba(62,120,200,.2); }
+
+/* ══ KPI CARDS ═══════════════════════════════════════════ */
+.kpi-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 10px; margin-bottom: 14px; }
+.kpi {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 14px 16px; position: relative; overflow: hidden;
+  transition: box-shadow .2s, border-color .2s;
+}
+.kpi::after {
+  content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; border-radius: 0 0 10px 10px;
+}
+.kpi.c1::after { background: var(--sienna); }
+.kpi.c2::after { background: var(--gold); }
+.kpi.c3::after { background: #3E78C8; }
+.kpi.c4::after { background: var(--green); }
+.kpi.c5::after { background: #9060B8; }
+.kpi:hover { border-color: #CFC8C0; box-shadow: 0 2px 10px rgba(0,0,0,.07); }
+
+.kpi-lbl { font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--txt3); margin-bottom: 7px; }
+.kpi-val {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 28px; font-weight: 500; color: var(--txt1); line-height: 1;
+  opacity: 0; transform: translateY(5px);
+  transition: opacity .45s ease, transform .45s ease;
+}
+.kpi-val.in { opacity: 1; transform: translateY(0); }
+.delta { display: flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 11.5px; font-weight: 600; }
+.delta.up { color: var(--green); }
+.delta.dn { color: var(--red); }
+.delta .ctx { font-size: 11px; font-weight: 400; color: var(--txt3); }
+
+/* ══ LAYOUT GRIDS ════════════════════════════════════════ */
+.g3 { display: grid; grid-template-columns: 1.55fr 1fr .9fr; gap: 12px; }
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.g2w { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; }
+.g3eq { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.g4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; }
+.mb { margin-bottom: 12px; }
+.flex-col { display: flex; flex-direction: column; }
+.ch-wrap { flex: 1; position: relative; min-height: 0; }
+
+/* ══ FUNNEL ══════════════════════════════════════════════ */
+.funnel { display: flex; flex-direction: column; gap: 8px; }
+.fi { opacity: 0; transform: translateX(-8px); transition: opacity .4s, transform .4s; }
+.fi.in { opacity: 1; transform: translateX(0); }
+.fi-meta { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.fi-name { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--txt2); }
+.fi-num { font-family: 'Cormorant Garamond', serif; font-size: 14px; font-weight: 500; color: var(--txt1); }
+.fi-trk { height: 28px; background: rgba(0,0,0,.04); border-radius: 5px; overflow: hidden; position: relative; }
+.fi-fill { height: 100%; border-radius: 5px; width: 0; transition: width 1.1s cubic-bezier(.4,0,.2,1); display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; }
+.fi-pct { font-size: 10.5px; font-weight: 600; color: rgba(255,255,255,.75); }
+
+/* ══ INSIGHTS ════════════════════════════════════════════ */
+.ins-list { display: flex; flex-direction: column; gap: 8px; }
+.ins {
+  display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px;
+  background: var(--cream-bg); border-radius: 7px; border-left: 3px solid transparent;
+  opacity: 0; transform: translateY(6px); transition: opacity .4s, transform .4s;
+}
+.ins.in { opacity: 1; transform: translateY(0); }
+.ins.pos { border-left-color: var(--green); }
+.ins.warn { border-left-color: var(--amber); }
+.ins.info { border-left-color: var(--sienna); }
+.ins-ic {
+  width: 22px; height: 22px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; flex-shrink: 0;
+}
+.ins-ic.pos { background: var(--green-bg); color: var(--green); }
+.ins-ic.warn { background: var(--amber-bg); color: var(--amber); }
+.ins-ic.info { background: rgba(104,45,27,.09); color: var(--sienna); }
+.ins-txt { font-size: 12px; line-height: 1.52; color: var(--txt2); }
+.ins-txt strong { color: var(--txt1); font-weight: 600; }
+
+/* ══ TABLE ═══════════════════════════════════════════════ */
+.tbl { width: 100%; border-collapse: collapse; }
+.tbl th {
+  font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--txt3); padding: 0 8px 9px; text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.tbl th:not(:first-child) { text-align: right; }
+.tbl td {
+  padding: 9px 8px; font-size: 12.5px; color: var(--txt1);
+  border-bottom: 1px solid var(--border-lt);
+}
+.tbl td:not(:first-child) { text-align: right; }
+.tbl tr:last-child td { border-bottom: none; }
+.tbl tr:hover td { background: rgba(0,0,0,.015); }
+.dot-s { width: 6px; height: 6px; border-radius: 50%; display: inline-block; margin-right: 7px; }
+.dot-s.on { background: var(--green); box-shadow: 0 0 5px rgba(42,122,79,.45); }
+.dot-s.pause { background: var(--amber); }
+.tag-chip {
+  font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 10px; background: var(--cream-bg); color: var(--txt2);
+}
+.roas-chip { display: inline-flex; align-items: center; gap: 6px; }
+.roas-trk { width: 36px; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; display: inline-block; vertical-align: middle; }
+.roas-fill { height: 100%; background: var(--gold); border-radius: 2px; width: 0; transition: width 1.2s cubic-bezier(.4,0,.2,1); }
+
+/* ══ CITY BARS ═══════════════════════════════════════════ */
+.city-list { display: flex; flex-direction: column; gap: 10px; }
+.city-item { opacity: 0; transform: translateX(-6px); transition: opacity .4s, transform .4s; }
+.city-item.in { opacity: 1; transform: translateX(0); }
+.city-meta { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.city-name { font-size: 12.5px; font-weight: 500; color: var(--txt1); }
+.city-pct { font-size: 12.5px; font-weight: 600; color: var(--sienna); }
+.city-trk { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.city-fill { height: 100%; background: var(--sienna); border-radius: 3px; width: 0; transition: width 1.1s cubic-bezier(.4,0,.2,1); }
+
+/* ══ INTEREST TAGS ═══════════════════════════════════════ */
+.int-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.int-tag {
+  padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 500;
+  background: var(--cream-bg); border: 1px solid var(--border); color: var(--txt1);
+  opacity: 0; transform: scale(.92); transition: opacity .3s, transform .3s;
+}
+.int-tag.in { opacity: 1; transform: scale(1); }
+
+/* ══ HEATMAP ═════════════════════════════════════════════ */
+.hm-days { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; margin-bottom: 5px; }
+.hm-day { font-size: 10px; font-weight: 600; color: var(--txt3); text-align: center; }
+.hm-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; }
+.hm-cell {
+  aspect-ratio: 1; border-radius: 4px; display: flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 700; color: rgba(255,255,255,.65);
+  opacity: 0; transition: opacity .3s;
+}
+.hm-cell.in { opacity: 1; }
+
+/* ══ METRIC ROWS ═════════════════════════════════════════ */
+.m-row { display: flex; flex-direction: column; gap: 7px; }
+.m-item {
+  display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+  background: var(--cream-bg); border-radius: 7px;
+  opacity: 0; transform: translateX(8px); transition: opacity .4s, transform .4s;
+}
+.m-item.in { opacity: 1; transform: translateX(0); }
+.m-ic { width: 28px; height: 28px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+.m-ic.s { background: rgba(104,45,27,.1); }
+.m-ic.g { background: var(--green-bg); }
+.m-ic.a { background: var(--amber-bg); }
+.m-label { font-size: 12px; font-weight: 500; color: var(--txt1); flex: 1; }
+.m-val { font-size: 12.5px; font-weight: 700; }
+.m-val.up { color: var(--green); }
+.m-val.dn { color: var(--red); }
+.m-val.ok { color: var(--amber); }
+
+/* ══ RECOMMENDATIONS ═════════════════════════════════════ */
+.rec-list { display: flex; flex-direction: column; gap: 8px; }
+.rec {
+  display: flex; gap: 12px; align-items: flex-start; padding: 10px 13px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+  opacity: 0; transform: translateY(6px); transition: opacity .4s, transform .4s;
+}
+.rec.in { opacity: 1; transform: translateY(0); }
+.rec-n {
+  font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 500;
+  color: var(--sienna); flex-shrink: 0; line-height: 1.1; width: 22px;
+}
+.rec-txt { font-size: 12px; line-height: 1.55; color: var(--txt2); }
+.rec-txt strong { color: var(--txt1); font-weight: 600; }
+
+/* ══ POST CARDS ══════════════════════════════════════════ */
+.post-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  overflow: hidden; opacity: 0; transform: scale(.95); transition: opacity .4s, transform .4s;
+}
+.post-card.in { opacity: 1; transform: scale(1); }
+.post-thumb {
+  height: 85px; display: flex; align-items: center; justify-content: center;
+  font-family: 'Cormorant Garamond', serif; font-size: 13px; font-style: italic;
+  color: rgba(255,255,255,.55); letter-spacing: .05em;
+}
+.post-meta { padding: 9px 10px; }
+.post-type { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--txt3); margin-bottom: 3px; }
+.post-reach { font-family: 'Cormorant Garamond', serif; font-size: 18px; font-weight: 500; color: var(--txt1); }
+.post-sub { font-size: 11px; color: var(--txt2); margin-top: 1px; }
+
+/* ══ IG STAT CARDS ═══════════════════════════════════════ */
+.ig-stat-grid { display: grid; grid-template-columns: repeat(6,1fr); gap: 10px; margin-bottom: 14px; }
+.ig-stat {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 13px 15px;
+  opacity: 0; transform: translateY(7px); transition: opacity .4s, transform .4s;
+}
+.ig-stat.in { opacity: 1; transform: translateY(0); }
+.ig-stat-lbl { font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--txt3); margin-bottom: 5px; }
+.ig-stat-val { font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 500; color: var(--txt1); line-height: 1; }
+.ig-stat-sub { font-size: 11px; color: var(--txt3); margin-top: 3px; }
+
+/* ══ SCORE GAUGE ═════════════════════════════════════════ */
+.score-num { font-family: 'Cormorant Garamond', serif; font-size: 44px; font-weight: 500; color: var(--sienna); line-height: 1; }
+.score-lbl { font-size: 11px; font-weight: 500; color: var(--txt2); margin-top: 3px; }
+
+/* ══ SECTION DIVIDER ═════════════════════════════════════ */
+.sec-title {
+  font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--txt3); margin: 18px 0 10px; display: flex; align-items: center; gap: 10px;
+}
+.sec-title::after { content: ''; flex: 1; height: 1px; background: var(--border-lt); }
+
+/* ══ PROGRESS BAR GENERIC ════════════════════════════════ */
+.prog-row { display: flex; flex-direction: column; gap: 8px; }
+.prog-item { display: flex; align-items: center; gap: 10px; }
+.prog-label { font-size: 12px; font-weight: 500; color: var(--txt1); width: 130px; flex-shrink: 0; }
+.prog-track { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 3px; width: 0; transition: width 1.1s cubic-bezier(.4,0,.2,1); }
+.prog-val { font-size: 12px; font-weight: 600; color: var(--txt1); width: 40px; text-align: right; flex-shrink: 0; }
+
+/* ══ SMALL STAT ROW ══════════════════════════════════════ */
+.stat-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+.stat-mini {
+  background: var(--cream-bg); border-radius: 8px; padding: 11px 13px;
+  opacity: 0; transform: translateY(5px); transition: opacity .35s, transform .35s;
+}
+.stat-mini.in { opacity: 1; transform: translateY(0); }
+.stat-mini-lbl { font-size: 10.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--txt3); margin-bottom: 4px; }
+.stat-mini-val { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 500; color: var(--txt1); }
+.stat-mini-sub { font-size: 11px; color: var(--txt3); }
+
+/* ══ STATUSBAR ═══════════════════════════════════════════ */
+.statusbar {
+  height: 26px; background: var(--surface); border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 22px; flex-shrink: 0;
+}
+.sbl, .sbr { display: flex; align-items: center; gap: 12px; font-size: 11px; color: var(--txt3); }
+.sb-sdot { width: 3px; height: 3px; border-radius: 50%; background: var(--dusk); }
+.typing { display: flex; align-items: center; gap: 6px; color: var(--sienna); font-weight: 500; font-size: 11px; }
+.tdots span {
+  width: 3px; height: 3px; border-radius: 50%; background: var(--sienna); display: inline-block;
+  animation: td 1.4s ease-in-out infinite;
+}
+.tdots span:nth-child(2){animation-delay:.2s} .tdots span:nth-child(3){animation-delay:.4s}
+@keyframes td{0%,60%,100%{opacity:.2;transform:scale(1)}30%{opacity:1;transform:scale(1.4)}}
+</style>
+</head>
+<body>
+
+<!-- ══ TOPBAR ══ -->
+<div class="topbar">
+  <!-- YARDEN LOGO (SVG inline, fills inverted to cream) -->
+    <div class="logo-wrap">
+    <img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iQ2FtYWRhXzIiIGRhdGEtbmFtZT0iQ2FtYWRhIDIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMjQwIDUxMCA3MzAgMTkwIj4KICA8ZGVmcz4KICAgIDxzdHlsZT4KICAgICAgLmNscy0xIHsKICAgICAgICBmb250LWZhbWlseTogTkhhYXNHcm90ZXNrRFNQcm8tNTZJdCwgJ05ldWUgSGFhcyBHcm90ZXNrIERpc3BsYXkgUHJvJzsKICAgICAgICBmb250LXNpemU6IDM2Ljc4cHg7CiAgICAgIH0KCiAgICAgIC5jbHMtMSwgLmNscy0yLCAuY2xzLTMsIC5jbHMtNCB7CiAgICAgICAgZmlsbDogI0YzRUJFMjsKICAgICAgfQoKICAgICAgLmNscy0xLCAuY2xzLTQgewogICAgICAgIGZvbnQtc3R5bGU6IGl0YWxpYzsKICAgICAgfQoKICAgICAgLmNscy01IHsKICAgICAgICBsZXR0ZXItc3BhY2luZzogLS4wMmVtOwogICAgICB9CgogICAgICAuY2xzLTYgewogICAgICAgIGZpbGw6ICNmM2ViZTI7CiAgICAgIH0KCiAgICAgIC5jbHMtNyB7CiAgICAgICAgbGV0dGVyLXNwYWNpbmc6IDBlbTsKICAgICAgfQoKICAgICAgLmNscy0zIHsKICAgICAgICBmb250LWZhbWlseTogTkhhYXNHcm90ZXNrRFNQcm8tNTVSZywgJ05ldWUgSGFhcyBHcm90ZXNrIERpc3BsYXkgUHJvJzsKICAgICAgICBmb250LXNpemU6IDExMy4xNXB4OwogICAgICB9CgogICAgICAuY2xzLTQgewogICAgICAgIGZvbnQtZmFtaWx5OiBCaWdDYXNsb25GQi1JdGFsaWMsICdCaWcgQ2FzbG9uIENDJzsKICAgICAgICBmb250LXNpemU6IDEwNC41NnB4OwogICAgICB9CgogICAgICAuY2xzLTggewogICAgICAgIGxldHRlci1zcGFjaW5nOiAtLjA5ZW07CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgPC9kZWZzPgogIDxnIGlkPSJDYW1hZGFfMS0yIiBkYXRhLW5hbWU9IkNhbWFkYSAxIj4KICAgIDxnPgogICAgICAKICAgICAgPGc+CiAgICAgICAgPHRleHQgY2xhc3M9ImNscy0xIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5MTEuNyA2MTMuMjIpIj48dHNwYW4geD0iMCIgeT0iMCI+wq48L3RzcGFuPjwvdGV4dD4KICAgICAgICA8dGV4dCBjbGFzcz0iY2xzLTMiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI3Ny4wNyA2MzkuOTkpIj48dHNwYW4gY2xhc3M9ImNscy04IiB4PSIwIiB5PSIwIj5ZPC90c3Bhbj48dHNwYW4geD0iNjAuNjUiIHk9IjAiPmE8L3RzcGFuPjx0c3BhbiBjbGFzcz0iY2xzLTUiIHg9IjExOC4zNiIgeT0iMCI+cjwvdHNwYW4+PHRzcGFuIGNsYXNzPSJjbHMtNyIgeD0iMTU0LjkxIiB5PSIwIj5kZW48L3RzcGFuPjwvdGV4dD4KICAgICAgICA8dGV4dCBjbGFzcz0iY2xzLTQiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDc5Mi44MSA2MzkuOTkpIj48dHNwYW4geD0iMCIgeT0iMCI+bGFiPC90c3Bhbj48L3RleHQ+CiAgICAgICAgPGc+CiAgICAgICAgICA8cGF0aCBjbGFzcz0iY2xzLTIiIGQ9Ik03ODcuMzYsNTk1LjI0Yy03LjcyLTM0LjA2LTMxLjI1LTU3LjM0LTY0LjYxLTYwLjk5LTIwLjY4LTIuMjQtNDEuOTktNS42MS02Mi41NSwyLjQzLTMzLjUxLDEzLjEyLTQ3LjgzLDU2Ljk3LTM5LjA4LDkwLjgxLDcuNTcsMjkuMjMsMzQuNDQsNDcuNzQsNjIuMDIsNDkuMzYsNzAuOCw0LjE1LDEwOS43Ni0zNi42NSwxMDQuMjItODEuNjJaTTczMi4wMyw2NjUuNjFjLTE1LjQ5LDIuODQtMzEuNDIsNi43Ni00Ny40NCw1LjM2LTE2LjY0LTEuNC0zNi40MS0xMy4xOC00Ni40OC0yNy4xOC0xMC4xMi0xNC4wOS0xMi4yOS0zNi4yOC0xMC44NS01MS40OCwzLjE3LTMzLjkxLDI2LjI2LTQ5LjgsNTUuMTktNDkuMTUsMjMsLjUsNDYuMDYtMi44MSw2Ny4xMyw5Ljg1LDUuNzgsMy40NywxMC41Nyw3Ljc4LDE0LjUxLDEyLjcxLDE1Ljk0LDE5Ljk2LDE2LjA4LDQ4Ljk1LDIuMzcsNzAuNy04Ljk5LDE0LjI3LTIxLjIzLDI2Ljc4LTM0LjQzLDI5LjE5WiIvPgogICAgICAgICAgPGc+CiAgICAgICAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMiIgZD0iTTc0MC41Nyw1OTMuNjVsLTMuNTktMy4xNC02Ljk4LTMuNDYtNi4wMS0yLjItMy40Mi0uNDFjLTYuNTgtLjc5LTE0LjQ0LTIuNzEtMTUuNjIuMzktLjE5LjUuMjIsMS43NC45OCwyLjAzbDUuNzIsMi4xOWMyLjE3LjgzLDMuNzMsMS44NCw1LjU5LDMuMDksMy44MSwyLjU2LDcuNzQsNC41OCwxMC45Miw4LjA3LDMuNCwzLjczLDEuODgsOS4wOC0yLjA5LDEzLjA3LS44Ni44Ni0xLjgyLDIuMDgtMi44NCwyLjZsLTYuNzYsMy40NGMtNC4yOSwyLjE4LTE5LjMsMS4wMi0xNy4xMi0xLjAxLDEuNjctMS41NCw3LjIxLS4yMyw5Ljc5LTIuODdsMi44MS0yLjg3YzEuMjctMS4zLDEuMzItMy41My4xOS00Ljk5LS43MS0uOTItMS45Mi0xLjA2LTIuNzYtMS40My00LjY0LTIuMDItNi4wMywyLjE2LTguNjgsMS41Ny0uNzgtLjE3LS42LS43My0uNi0xLjNsLS4wMy0yNC40OC0xLjQ3LTguNzQtLjA5LTEyLjgtLjAzLTExLjA1LDQuNzQuMDMtLjE2LDguMDguMDYsNi40MmMuMDIsMi4wMiw0LjA0LjgxLDkuOTQsMS43OWwzLjQ2LjU3YzEuNDEuMjMsMi45NC4yNSw0LjA4Ljc1bDQuMjQsMS44M2M3LjI2LDEuOTQsMTQuMDUsNC43MiwyMC4wNiw5LjE2bDQuMDYsMywzLjQ4LDIuODdjMy45NiwzLjI3LDYuNjYsNy42NCw4Ljg4LDEyLjI2LDIsNC4xNiwxLjQsOC4yMy4yOSwxMi42bC0xLjc2LDYuOTdjLS45MSwzLjU5LTIuNDMsNi41NS01LjI0LDguNzNsLTUuMzIsNC4xNC02LjU5LDQuMzktNS42NCwzLjE2Yy0yLjY5LDEuNS01LjE4Ljk1LTMuOTEtLjAybDMuOTQtMi45OSwzLjgyLTMuM2MzLjI0LTIuOCw3LjYyLTExLjQxLDcuODUtMTQuMDhsLjU4LTYuNzVjLjg4LTEwLjI5LTQuNDUtMTEuNTgtOC43NS0xNS4zM1pNNzQ5LjI2LDU5MS43MmMxLjE5LjMyLDEuOTQtLjc4LDEuNjEtMS43NS0uNzUtMi4xMi0yLjQyLTMuMy0zLjY0LTQuODQtMy4wOS0zLjktNy41NC03LjUzLTExLjk4LTguODlsLTEwLjM3LTMuMTgtNS41MS0xLjY5LTcuMjItMS41NS02LjI3LTEuMDdjLTEuNTMtLjI2LTMuMTQuNjYtMi44OCwyLjE3bDEuMTksNi45MmMuMTksMS4wOS42MywxLjgxLDEuMjIsMi4xMSwxLjYzLjgyLDMuNDMtLjY3LDQuMjItLjQzLDMuMzUsMS4wNCw2LjQxLjM4LDEwLjY1LDEuMTVsNS43NCwxLjA0YzEuOTMuMzUsMy4xMS41MSw0Ljk2LDEuM2w3Ljk1LDMuMzksNS45OSwzLjQ4YzEuMjguNzQsMi4zOCwxLjMyLDQuMzMsMS44NFpNNzE3LjgxLDYwNy40OGMxLjE2LDEuMDEsMy4wNiwxLjcxLDQuNTMuNjIsMS4zOC0xLjAyLDIuNzQtMy42MiwyLjE3LTUuMy0xLjcxLTQuOTktOC42NC0xMC4xNi0xMy45MS0xMC44LTMuOTctLjQ4LTUuOC0yLjg1LTYuMDMuMjgtLjEyLDEuNjYuMzQsMi41NSwxLjg4LDIuOTlsNC42OCwxLjM1Yy42MS4xOCwxLjA5LjQ5Ljk5LDEuNTUtMy40OS4wOC01Ljk2LTEuOTMtNi45Ni0uMTYtLjYsMS4wOC0uNzgsMy40NywwLDQuMzIuOTcsMS4wNSw2LjAyLS42NSwxMi42NSw1LjEzWiIvPgogICAgICAgICAgICA8cGF0aCBjbGFzcz0iY2xzLTIiIGQ9Ik02ODIuMjQsNjEwLjkzYy0uMTUsMy4yOSwxLjM5LDUuNTgsMy42Miw2Ljk1LDEsMS41OSwyLjQsMi40MywzLjk3LDMuMzMsOC44MSw1LjA0LDE1LjE2LDUuODYsMjUuMDEsNC4yOSwxLjgzLS4yOSwzLjQ0LS41OSw0Ljk0LTEuNjksNi41Ni0uOSwxNS4xLTcuOTMsMTYuOTctMTMuMjcuMTYtLjQ1LDEuODEtLjQ5LDIuNTQtLjI5bC45NSw2LjQ0LTIuODQsNC45MWMtMS4xNSwxLjk5LTMuNTgsMy4yMy01LjU3LDQuNDhsLTQuOTMsMy4wOS00LjE2LDIuOTVjLTMuNywyLjYyLTguMzEsMy4zLTEyLjg1LDMuNjRsLTUuNi40Mi0xMi4zMS0uMTgtNS45MS0uNjEtOC4zNi0xLjVjLTEuMjEtLjIyLTEuOC0uMzYtMi45NS0uOTVsLTguNDQtNC4yOWMtMi44OS0xLjQ3LTUuMzMtMy4xNy05LjMyLTEuNy0uNTMsMi4wMy40NywyLjkyLDEuNjYsMy44OGw2LjE0LDQuOThjMS4xMy45MSwyLjExLDEuNTgsMy43MiwxLjkxLS43NiwxLjQyLTEuOTksMS40Ny0zLjI3LjY5bC01LjQxLTMuMjljLTMuNDUtMi4xLTExLjMxLTEwLjIzLTEzLjUxLTEzLjc5bC0xLjA0LTMuMDMtLjc5LTMuOWMtMS44OS05LjM2LjUtMTEuOTEsNS4yOS0xOGwzLjExLTMuOTUsMy4xNS0zLjksMy4xMi0yLjQ1LDQuODQtMi45OGMzLTEuODUsNi41NS0zLjE2LDkuOTgtMy4zNi0uMzguNzEtLjQsMS4wNi0uMjYsMS42Mi00LjYzLDIuNS04LjQxLDYuODEtMTEuNTMsMTAuOWwtNC41Nyw1Ljk5Yy0xLjYyLDUuMzctMi40Nyw5LjEuMzUsMTMuMTVsMi42OSwzLjg3LDMuMzIsNC41N2MxLjYzLDIuMjQsMy41Myw0LDYuMTYsNS4wMi45NywxLjkxLDIuODQsMi41LDQuNDQsMy41MSw2LjMsNCwxMC43MywzLjYsMTYuMTEsNC4xM2w0LjAyLjQsNS41OS0uNDNjMS4xMi0uMDksMi4zMy0xLjA3LDEuOTUtMi4wNi0uNTEtMS4zNC0xLjc4LTIuMTMtMi44My0yLjVsLTYuNTktMi4zMy00Ljc1LTIuMjMtOC42LTYuMzRjLTIuMjctMS42Ny0yLjM0LTYuNjYtLjU4LTkuODVsMi41LTQuNTIsMy4xNi0yLjk5LDMuMDQtMi41NWMuODUtLjcxLDUuODctMi4xNCw4Ljk5LTEuOTFsLS4wNSw0Ljg1Yy0uMDIsMS44Ny0yLjQ4LDMuMy0zLjAxLDYuNTEtLjMxLDEuOS42NSwzLjEsMi4yMywzLjg4LDIuNDIsMS4xOSwzLjU1LDIuMTUsNy4zNS0uMDgsMi40LTEuNDEsNC40MS0xLjE1LDMuODUtLjI0bC0uNTcuOTNjLTIuNzYsNC40OS0xNC41NywyLjIyLTE2Ljc3LTEuODEtLjY0LTEuMTctMS44NS0xLjctMy4yNC0xLjg5LTEuOTktLjI3LTQuMDcuODgtNC4xOSwzLjUyWiIvPgogICAgICAgICAgICA8cGF0aCBjbGFzcz0iY2xzLTIiIGQ9Ik02NzkuNDcsNTk1Ljg5Yy04Ljg0LDQuMzQtOC4zOCw5LjY0LTExLjI4LDguNzEtMS4yNC0uMzktMS4xNS04LjAyLDEuNC0xMC42MWw0LjY1LTQuNzNjMi42OS0yLjczLDYuNDUtMy43LDEwLjEzLTQuNjhsNy41Ny0yLjAyYzEuNjMtLjQ0LDIuOC0xLjAzLDQuODUtLjc1bC0uMDYsMy40NWMtLjAyLDEuMzguMjYsMi45NS0uMzQsNC4wOS0uNDEuNzgtNC42OC41NC0xMS4wNiwzLjY3bC01Ljg2LDIuODhaIi8+CiAgICAgICAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMiIgZD0iTTY3My4xOSw1NzIuNTFjLTUuOTYsMS4wNC0xMC4xLDQuNjMtMTQuODMsNi4wMy0uNTYuMTMtMS4xOC0uMjYtMS4yNC0uNjQuMTMtLjY3LjI0LTEuMTcuNC0xLjI4bDIuODYtMS45M2MxLjAxLS42OCwyLjIzLS44LDMuMjktMS4yNmw4LjM0LTMuNTgsOC45Ny0yLjg2YzQuMTMtMS4zMiw5LjU4LTEuNjUsMTQuMTktMS4wOC0uMi42Ny0uMjEsMS4zNy0uMDksMS45My0uODUsMS4zMy0yLjQ0LjY5LTUuMy44NWwtNC40OS4yNWMtNC4xNy4yMy03Ljk3LDEuOTQtMTIuMDksMy41N1oiLz4KICAgICAgICAgICAgPHBhdGggY2xhc3M9ImNscy0yIiBkPSJNNzA3LjU3LDY1OS43OWwtLjY3LDQuOTZjLTEuNjMuNDItMi45Ni4yNi00Ljc2LS4wNmwuNDktNC45MmMuMjMtMi4zMi0uNjEtMy44MS0uNzMtNS45OWwtLjQyLTcuNjksNS42Ni0uMThjLS4zOSwxLjItLjM3LDIuMjgtLjMsMy42OWwuMjQsNC41MmMuMSwxLjguNzgsMy41LjQ5LDUuNjZaIi8+CiAgICAgICAgICA8L2c+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=" style="height:28px;width:auto;" alt="Yarden Lab">
+  </div>
+
+  <div class="sep"></div>
+  <span class="mod-tag">Brand Intelligence</span>
+
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab('overview',this)">Overview</button>
+    <button class="tab-btn" onclick="switchTab('instagram',this)">Instagram</button>
+    <button class="tab-btn" onclick="switchTab('metaads',this)">Meta Ads</button>
+    <button class="tab-btn" onclick="switchTab('audiencia',this)">Audiência</button>
+    <button class="tab-btn" onclick="switchTab('relatorio',this)">Relatório</button>
+  </div>
+
+  <div class="topbar-right">
+    <div class="period-ctrl">
+      <button class="pb">7d</button>
+      <button class="pb">15d</button>
+      <button class="pb active">30d</button>
+      <button class="pb">90d</button>
+    </div>
+    <div class="live-dot"></div>
+  </div>
+</div>
+
+<!-- ══ SUBBAR ══ -->
+<div class="subbar">
+  <span class="sb-label">Modelo</span>
+  <span class="sb-value">Yarden Intelligence v2.1</span>
+  <div class="sb-dot-sep"></div>
+  <span class="sb-live">Dados sincronizados</span>
+</div>
+
+<!-- ══ BODY ══ -->
+<div class="body-wrap">
+
+  <!-- ── VIEW: OVERVIEW ── -->
+  <div class="view active" id="v-overview">
+
+    <div class="kpi-grid">
+      <div class="kpi c1"><div class="kpi-lbl">Alcance Total</div><div class="kpi-val" id="kv1">62.4K</div><div class="delta up">↑ 14.2% <span class="ctx">vs mês ant.</span></div></div>
+      <div class="kpi c2"><div class="kpi-lbl">Impressões</div><div class="kpi-val" id="kv2">187K</div><div class="delta up">↑ 18.7% <span class="ctx">vs mês ant.</span></div></div>
+      <div class="kpi c3"><div class="kpi-lbl">Eng. Rate</div><div class="kpi-val" id="kv3">3.9%</div><div class="delta up">↑ 0.6 pp <span class="ctx">bench. 3.1%</span></div></div>
+      <div class="kpi c4"><div class="kpi-lbl">ROAS</div><div class="kpi-val" id="kv4">3.2×</div><div class="delta up">↑ 0.3× <span class="ctx">meta: 2.8×</span></div></div>
+      <div class="kpi c5"><div class="kpi-lbl">Custo / Lead</div><div class="kpi-val" id="kv5">R$31</div><div class="delta up">↓ R$5 <span class="ctx">meta: R$40</span></div></div>
+    </div>
+
+    <div class="g3 mb" style="align-items:stretch;">
+      <div class="card flex-col">
+        <div class="card-hd">
+          <div><div class="card-title">Performance Geral</div><div class="card-sub">Alcance · Engajamento · 6 meses</div></div>
+          <span class="badge">Orgânico</span>
+        </div>
+        <div class="ch-wrap" style="height:180px;"><canvas id="lineChart"></canvas></div>
+      </div>
+      <div class="card flex-col">
+        <div class="card-hd">
+          <div><div class="card-title">Funil Meta Ads</div><div class="card-sub">Jornada do cliente</div></div>
+          <span class="badge">Paid</span>
+        </div>
+        <div class="funnel" id="fnl">
+          <div class="fi" id="fi0"><div class="fi-meta"><span class="fi-name">Awareness</span><span class="fi-num">187.000</span></div><div class="fi-trk"><div class="fi-fill" id="ff0" style="background:linear-gradient(90deg,#682D1B,#8a4028)"></div></div></div>
+          <div class="fi" id="fi1"><div class="fi-meta"><span class="fi-name">Consideração</span><span class="fi-num">21.400</span></div><div class="fi-trk"><div class="fi-fill" id="ff1" style="background:linear-gradient(90deg,#7a3520,#a05030)"><span class="fi-pct">11.4%</span></div></div></div>
+          <div class="fi" id="fi2"><div class="fi-meta"><span class="fi-name">Intenção</span><span class="fi-num">4.280</span></div><div class="fi-trk"><div class="fi-fill" id="ff2" style="background:linear-gradient(90deg,#904028,#b06040)"><span class="fi-pct">20%</span></div></div></div>
+          <div class="fi" id="fi3"><div class="fi-meta"><span class="fi-name">Conversão</span><span class="fi-num">643</span></div><div class="fi-trk"><div class="fi-fill" id="ff3" style="background:linear-gradient(90deg,#C08B5C,#d4a574)"><span class="fi-pct">15%</span></div></div></div>
+          <div class="fi" id="fi4"><div class="fi-meta"><span class="fi-name">Retenção</span><span class="fi-num">289</span></div><div class="fi-trk"><div class="fi-fill" id="ff4" style="background:linear-gradient(90deg,#d4a574,#e8c090)"><span class="fi-pct">44.9%</span></div></div></div>
+        </div>
+      </div>
+      <div class="card flex-col">
+        <div class="card-hd">
+          <div><div class="card-title">Inteligência Aplicada</div><div class="card-sub">IA · Maio 2026</div></div>
+          <span class="badge gold">IA</span>
+        </div>
+        <div class="ins-list">
+          <div class="ins pos" id="ins0"><div class="ins-ic pos">↑</div><div class="ins-txt"><strong>Pico de engajamento</strong> — Publicações entre 19h–21h geram 2.1× mais alcance. Janela premium confirmada.</div></div>
+          <div class="ins info" id="ins1"><div class="ins-ic info">◈</div><div class="ins-txt"><strong>Audiência 35–44 em crescimento</strong> — Segmento cresceu 12% em 30 dias. Perfil alinhado ao posicionamento Yarden.</div></div>
+          <div class="ins warn" id="ins2"><div class="ins-ic warn">⚡</div><div class="ins-txt"><strong>Stories com queda de retenção</strong> — Taxa caiu de 71% para 64%. Revisão de formato e duração recomendada.</div></div>
+          <div class="ins pos" id="ins3"><div class="ins-ic pos">✓</div><div class="ins-txt"><strong>ROAS 3.2× estável</strong> — Acima da meta de 2.8× por 3 meses consecutivos. Consistência de posicionamento refletida.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-title">Análise de Canais</div>
+    <div class="g2 mb">
+      <div class="card">
+        <div class="card-hd"><div><div class="card-title">Distribuição de Alcance por Canal</div><div class="card-sub">Mai 2026</div></div></div>
+        <div style="height:150px;"><canvas id="channelChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><div><div class="card-title">Comparativo Mensal</div><div class="card-sub">Meta vs Realizado</div></div><span class="badge green">No prazo</span></div>
+        <div class="prog-row" id="progRow" style="margin-top:4px;">
+          <div class="prog-item"><span class="prog-label">Alcance orgânico</span><div class="prog-track"><div class="prog-fill" style="background:#682D1B;" data-w="88"></div></div><span class="prog-val">88%</span></div>
+          <div class="prog-item"><span class="prog-label">Engajamento</span><div class="prog-track"><div class="prog-fill" style="background:#C08B5C;" data-w="112"></div></div><span class="prog-val">112%</span></div>
+          <div class="prog-item"><span class="prog-label">Investimento Ads</span><div class="prog-track"><div class="prog-fill" style="background:#3E78C8;" data-w="94"></div></div><span class="prog-val">94%</span></div>
+          <div class="prog-item"><span class="prog-label">Leads gerados</span><div class="prog-track"><div class="prog-fill" style="background:#2A7A4F;" data-w="76"></div></div><span class="prog-val">76%</span></div>
+          <div class="prog-item"><span class="prog-label">Conversões</span><div class="prog-track"><div class="prog-fill" style="background:#9060B8;" data-w="103"></div></div><span class="prog-val">103%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-title">Performance Semanal</div>
+    <div class="card mb">
+      <div class="card-hd"><div><div class="card-title">Evolução Diária — Últimos 28 dias</div><div class="card-sub">Alcance orgânico acumulado</div></div><span class="badge blue">Daily</span></div>
+      <div style="height:120px;"><canvas id="areaChart"></canvas></div>
+    </div>
+
+  </div><!-- /overview -->
+
+  <!-- ── VIEW: INSTAGRAM ── -->
+  <div class="view" id="v-instagram">
+
+    <div class="ig-stat-grid">
+      <div class="ig-stat" id="igs0"><div class="ig-stat-lbl">Seguidores</div><div class="ig-stat-val">9.240</div><div class="ig-stat-sub">↑ 312 este mês</div></div>
+      <div class="ig-stat" id="igs1"><div class="ig-stat-lbl">Alcance Orgânico</div><div class="ig-stat-val">31.8K</div><div class="ig-stat-sub">↑ 22% vs anterior</div></div>
+      <div class="ig-stat" id="igs2"><div class="ig-stat-lbl">Saves + Shares</div><div class="ig-stat-val">1.240</div><div class="ig-stat-sub">Relevância premium</div></div>
+      <div class="ig-stat" id="igs3"><div class="ig-stat-lbl">Stories Views</div><div class="ig-stat-val">14.2K</div><div class="ig-stat-sub">Retenção: 64%</div></div>
+      <div class="ig-stat" id="igs4"><div class="ig-stat-lbl">Reels Plays</div><div class="ig-stat-val">22.8K</div><div class="ig-stat-sub">1 viralização no mês</div></div>
+      <div class="ig-stat" id="igs5"><div class="ig-stat-lbl">Crescimento</div><div class="ig-stat-val">+3.5%</div><div class="ig-stat-sub">Benchmark: 2.1%</div></div>
+    </div>
+
+    <div class="g2 mb">
+      <div class="card flex-col">
+        <div class="card-hd"><div><div class="card-title">Alcance por Formato</div><div class="card-sub">Média por publicação · Maio</div></div><span class="badge green">Orgânico</span></div>
+        <div class="ch-wrap" style="height:180px;"><canvas id="barChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><div><div class="card-title">Top Publicações</div><div class="card-sub">Maior alcance do mês</div></div></div>
+        <div class="g4" id="postGrid">
+          <div class="post-card" id="pc0"><div class="post-thumb" style="background:linear-gradient(135deg,#682D1B,#C08B5C)">Reels</div><div class="post-meta"><div class="post-type">Reels</div><div class="post-reach">8.4K</div><div class="post-sub">Eng: 5.8% ↑</div></div></div>
+          <div class="post-card" id="pc1"><div class="post-thumb" style="background:linear-gradient(135deg,#360F11,#682D1B)">Carrossel</div><div class="post-meta"><div class="post-type">Carrossel</div><div class="post-reach">5.9K</div><div class="post-sub">Eng: 5.1%</div></div></div>
+          <div class="post-card" id="pc2"><div class="post-thumb" style="background:linear-gradient(135deg,#8a4028,#d4a574)">Feed</div><div class="post-meta"><div class="post-type">Feed</div><div class="post-reach">4.2K</div><div class="post-sub">Eng: 3.8%</div></div></div>
+          <div class="post-card" id="pc3"><div class="post-thumb" style="background:linear-gradient(135deg,#C08B5C,#e8c090)">Stories</div><div class="post-meta"><div class="post-type">Stories</div><div class="post-reach">3.1K</div><div class="post-sub">Ret: 64%</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-title">Frequência & Consistência</div>
+    <div class="g3eq mb">
+      <div class="card">
+        <div class="card-hd"><div><div class="card-title">Frequência de Postagem</div><div class="card-sub">Por tipo — Mai 2026</div></div></div>
+        <div class="prog-row" style="margin-top:4px;">
+          <div class="prog-item"><span class="prog-label">Feed</span><div class="prog-track"><div class="prog-fill" style="background:#682D1B;" data-w="80"></div></div><span class="prog-val">12 posts</span></div>
+          <div class="prog-item"><span class="prog-label">Stories</span><div class="prog-track"><div class="prog-fill" style="background:#C08B5C;" data-w="100"></div></div><span class="prog-val">38 stories</span></div>
+          <div class="prog-item"><span class="prog-label">Reels</span><div class="prog-track"><div class="prog-fill" style="background:#3E78C8;" data-w="40"></div></div><span class="prog-val">4 reels</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><div><div class="card-title">Engajamento por Dia</div><div class="card-sub">Taxa média semanal</div></div></div>
+        <div style="height:110px;"><canvas id="dayChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><div><div class="card-title">Crescimento de Seguidores</div><div class="card-sub">Últimos 6 meses</div></div></div>
+        <div style="height:110px;"><canvas id="follChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="sec-title">Hashtags & Descoberta</div>
+    <div class="card mb">
+      <div class="card-hd"><div><div class="card-title">Hashtags com Melhor Performance</div><div class="card-sub">Alcance incremental estimado</div></div></div>
+      <table class="tbl">
+        <thead><tr><th>Hashtag</th><th>Posts</th><th>Alcance Médio</th><th>Impressões</th><th>Contribuição</th></tr></thead>
+        <tbody>
+          <tr><td>#marcapremium</td><td>8</td><td>2.840</td><td>9.120</td><td><div class="roas-chip">Alto <span class="roas-trk"><span class="roas-fill" data-w="90"></span></span></div></td></tr>
+          <tr><td>#luxobrasileiro</td><td>6</td><td>2.210</td><td>7.040</td><td><div class="roas-chip">Alto <span class="roas-trk"><span class="roas-fill" data-w="72"></span></span></div></td></tr>
+          <tr><td>#yardenlab</td><td>12</td><td>1.890</td><td>6.480</td><td><div class="roas-chip">Médio <span class="roas-trk"><span class="roas-fill" data-w="58"></span></span></div></td></tr>
+          <tr><td>#brandingstrategy</td><td>5</td><td>1.640</td><td>4.920</td><td><div class="roas-chip">Médio <span class="roas-trk"><span class="roas-fill" data-w="44"></span></span></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div><!-- /instagram -->
+
+  <!-- ── VIEW: META ADS ── -->
+  <div class="view" id="v-metaads">
+
+    <div class="kpi-grid" id="ads-kpis">
+      <div class="kpi c1"><div class="kpi-lbl">Investimento</div><div class="kpi-val" id="av1">R$5.200</div><div class="delta up">Dentro do budget</div></div>
+      <div class="kpi c2"><div class="kpi-lbl">ROAS</div><div class="kpi-val" id="av2">3.2×</div><div class="delta up">↑ Meta: 2.8×</div></div>
+      <div class="kpi c3"><div class="kpi-lbl">CPM</div><div class="kpi-val" id="av3">R$32</div><div class="delta dn">↑ R$3 <span class="ctx">audiência premium</span></div></div>
+      <div class="kpi c4"><div class="kpi-lbl">CTR Médio</div><div class="kpi-val" id="av4">2.4%</div><div class="delta up">↑ Bench. 1.9%</div></div>
+      <div class="kpi c5"><div class="kpi-lbl">Conversões</div><div class="kpi-val" id="av5">167</div><div class="delta up">↑ 23 vs anterior</div></div>
+    </div>
+
+    <div class="g2w mb">
+      <div class="card">
+        <div class="card-hd"><div><div class="card-title">Campanhas Ativas</div><div class="card-sub">Performance detalhada</div></div><span class="badge">4 ativas</span></div>
+        <table class="tbl" id="campTable">
+          <thead><tr><th>Campanha</th><th>Objetivo</th><th>Alcance</th><th>CTR</th><th>ROAS</th></tr></thead>
+          <tbody>
+            <tr><td><span class="dot-s on"></span>Brand Awareness Q2</td><td><span class="tag-chip">Awareness</span></td><td>28.4K</td><td>2.1%</td><td><span class="roas-chip">2.8× <span class="roas-trk"><span class="roas-fill" data-w="56"></span></span></span></td></tr>
+            <tr><td><span class="dot-s on"></span>Retenção Premium</td><td><span class="tag-chip">Conversão</span></td><td>12.8K</td><td>3.8%</td><td><span class="roas-chip">4.1× <span class="roas-trk"><span class="roas-fill" data-w="82"></span></span></span></td></tr>
+            <tr><td><span class="dot-s on"></span>Lançamento Coleção</td><td><span class="tag-chip">Tráfego</span></td><td>14.2K</td><td>2.9%</td><td><span class="roas-chip">3.4× <span class="roas-trk"><span class="roas-fill" data-w="68"></span></span></span></td></tr>
+            <tr><td><span class="dot-s pause"></span>Stories Engagement</td><td><span class="tag-chip">Engaj.</span></td><td>7.0K</td><td>1.7%</td><td><span class="roas-chip">1.9× <span class="roas-trk"><span class="roas-fill" data-w="38"></span></span></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card flex-col">
+        <div class="card-hd"><div><div class="card-title">CTR vs ROAS</div><div class="card-sub">Correlação por campanha</div></div><span class="badge gold">Análise</span></div>
+        <div class="ch-wrap" style="height:180px;"><canvas id="scatterChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="sec-title">Alocação de Budget</div>
+    <div class="g2 mb">
+      <div class="card flex-col">
+        <div class="card-hd"><div><div class="card-title">Budget por Objetivo</div><div class="card-sub">Distribuição — Mai 2026</div></div></div>
+        <div class="ch-wrap" style="height:160px;"><canvas id="budgetChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><div><div class="card-title">Eficiência por Dispositivo</div><div class="card-sub">CTR médio</div></div></div>
+        <div class="prog-row" style="margin-top:6px;">
+          <div class="prog-item"><span class="prog-label">Mobile (iOS)</span><div class="prog-track"><div class="prog-fill" style="background:#682D1B;" data-w="78"></div></div><span class="prog-val">3.1%</span></div>
+          <div class="prog-item"><span class="prog-label">Mobile (Android)</span><div class="prog-track"><div class="prog-fill" style="background:#8a4028;" data-w="60"></div></div><span class="prog-val">2.4%</span></div>
+          <div class="prog-item"><span class="prog-label">Desktop</span><div class="prog-track"><div class="prog-fill" style="background:#C08B5C;" data-w="42"></div></div><span class="prog-val">1.7%</span></div>
+          <div class="prog-item"><span class="prog-label">Tablet</span><div class="prog-track"><div class="prog-fill" style="background:#D8D5D2;" data-w="28"></div></div><span class="prog-val">1.1%</span></div>
+        </div>
+        <div class="sec-title" style="margin-top:14px;">Faixas de Horário</div>
+        <div class="stat-row" id="hrStats">
+          <div class="stat-mini" id="sm0"><div class="stat-mini-lbl">06h–12h</div><div class="stat-mini-val">1.6%</div><div class="stat-mini-sub">CTR médio</div></div>
+          <div class="stat-mini" id="sm1"><div class="stat-mini-lbl">12h–18h</div><div class="stat-mini-val">2.1%</div><div class="stat-mini-sub">CTR médio</div></div>
+          <div class="stat-mini" id="sm2"><div class="stat-mini-lbl">18h–24h</div><div class="stat-mini-val">3.4%</div><div class="stat-mini-sub">CTR médio ★</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-title">Histórico de Investimento</div>
+    <div class="card mb">
+      <div class="card-hd"><div><div class="card-title">Investimento vs Retorno — 6 meses</div><div class="card-sub">R$ investido e receita atribuída</div></div></div>
+      <div style="height:120px;"><canvas id="invChart"></canvas></div>
+    </div>
+
+  </div><!-- /metaads -->
+
+  <!-- ── VIEW: AUDIÊNCIA ── -->
+  <div class="view" id="v-audiencia">
+
+    <div class="g3eq mb">
+      <div class="card flex-col">
+        <div class="card-hd"><div><div class="card-title">Perfil Demográfico</div><div class="card-sub">Gênero e faixa etária</div></div></div>
+        <div style="height:155px;"><canvas id="donutChart"></canvas></div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;">
+          <div style="display:flex;align-items:center;gap:8px;"><div style="width:8px;height:8px;border-radius:50%;background:#682D1B;flex-shrink:0;"></div><span style="font-size:12px;color:var(--txt2);flex:1;">Mulheres 25–34</span><span style="font-size:13px;font-family:'Cormorant Garamond',serif;font-weight:500;">34%</span></div>
+          <div style="display:flex;align-items:center;gap:8px;"><div style="width:8px;height:8px;border-radius:50%;background:#C08B5C;flex-shrink:0;"></div><span style="font-size:12px;color:var(--txt2);flex:1;">Mulheres 35–44</span><span style="font-size:13px;font-family:'Cormorant Garamond',serif;font-weight:500;">26%</span></div>
+          <div style="display:flex;align-items:center;gap:8px;"><div style="width:8px;height:8px;border-radius:50%;background:#D8D5D2;flex-shrink:0;"></div><span style="font-size:12px;color:var(--txt2);flex:1;">Homens 35–44</span><span style="font-size:13px;font-family:'Cormorant Garamond',serif;font-weight:500;">19%</span></div>
+          <div style="display:flex;align-items:center;gap:8px;"><div style="width:8px;height:8px;border-radius:50%;background:#EAE5DF;flex-shrink:0;"></div><span style="font-size:12px;color:var(--txt2);flex:1;">Outros</span><span style="font-size:13px;font-family:'Cormorant Garamond',serif;font-weight:500;">21%</span></div>
+        </div>
+      </div>
+      <div class="card flex-col">
+        <div class="card-hd"><div><div class="card-title">Top Cidades</div><div class="card-sub">Concentração de alcance</div></div></div>
+        <div class="city-list" id="cityList">
+          <div class="city-item" id="ci0"><div class="city-meta"><span class="city-name">São Paulo</span><span class="city-pct">41%</span></div><div class="city-trk"><div class="city-fill" data-w="100"></div></div></div>
+          <div class="city-item" id="ci1"><div class="city-meta"><span class="city-name">Rio de Janeiro</span><span class="city-pct">19%</span></div><div class="city-trk"><div class="city-fill" data-w="46"></div></div></div>
+          <div class="city-item" id="ci2"><div class="city-meta"><span class="city-name">Belo Horizonte</span><span class="city-pct">10%</span></div><div class="city-trk"><div class="city-fill" data-w="24"></div></div></div>
+          <div class="city-item" id="ci3"><div class="city-meta"><span class="city-name">Curitiba</span><span class="city-pct">7%</span></div><div class="city-trk"><div class="city-fill" data-w="17"></div></div></div>
+          <div class="city-item" id="ci4"><div class="city-meta"><span class="city-name">Porto Alegre</span><span class="city-pct">5%</span></div><div class="city-trk"><div class="city-fill" data-w="12"></div></div></div>
+          <div class="city-item" id="ci5"><div class="city-meta"><span class="city-name">Florianópolis</span><span class="city-pct">4%</span></div><div class="city-trk"><div class="city-fill" data-w="10"></div></div></div>
+          <div class="city-item" id="ci6"><div class="city-meta"><span class="city-name">Outras</span><span class="city-pct">14%</span></div><div class="city-trk"><div class="city-fill" data-w="34"></div></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><div><div class="card-title">Interesses</div><div class="card-sub">Categorias da audiência</div></div></div>
+        <div class="int-wrap" id="intTags">
+          <span class="int-tag" id="it0">Moda Premium</span><span class="int-tag" id="it1">Joalheria</span>
+          <span class="int-tag" id="it2">Design de Interiores</span><span class="int-tag" id="it3">Gastronomia</span>
+          <span class="int-tag" id="it4">Arte Contemporânea</span><span class="int-tag" id="it5">Viagens</span>
+          <span class="int-tag" id="it6">Arquitetura</span><span class="int-tag" id="it7">Bem-estar</span>
+          <span class="int-tag" id="it8">Decoração</span><span class="int-tag" id="it9">Lifestyle</span>
+          <span class="int-tag" id="it10">Beleza Premium</span>
+        </div>
+        <div class="sec-title" style="margin-top:16px;">Horários de Pico</div>
+        <div class="hm-days"><div class="hm-day">Seg</div><div class="hm-day">Ter</div><div class="hm-day">Qua</div><div class="hm-day">Qui</div><div class="hm-day">Sex</div><div class="hm-day">Sáb</div><div class="hm-day">Dom</div></div>
+        <div class="hm-grid" id="hmGrid"></div>
+      </div>
+    </div>
+
+    <div class="sec-title">Comportamento de Navegação</div>
+    <div class="g2 mb">
+      <div class="card flex-col">
+        <div class="card-hd"><div><div class="card-title">Jornada de Descoberta</div><div class="card-sub">Como a audiência chega ao perfil</div></div></div>
+        <div class="ch-wrap" style="height:160px;"><canvas id="sourceChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><div><div class="card-title">Renda & Perfil de Consumo</div><div class="card-sub">Estimativa Meta Audience Insights</div></div><span class="badge gold">Premium</span></div>
+        <div class="prog-row" style="margin-top:6px;">
+          <div class="prog-item"><span class="prog-label">Renda ≥ R$10K/mês</span><div class="prog-track"><div class="prog-fill" style="background:#682D1B;" data-w="62"></div></div><span class="prog-val">62%</span></div>
+          <div class="prog-item"><span class="prog-label">Nível superior completo</span><div class="prog-track"><div class="prog-fill" style="background:#8a4028;" data-w="74"></div></div><span class="prog-val">74%</span></div>
+          <div class="prog-item"><span class="prog-label">Compradores frequentes online</span><div class="prog-track"><div class="prog-fill" style="background:#C08B5C;" data-w="58"></div></div><span class="prog-val">58%</span></div>
+          <div class="prog-item"><span class="prog-label">Proprietários de imóvel</span><div class="prog-track"><div class="prog-fill" style="background:#D8D5D2;" data-w="48"></div></div><span class="prog-val">48%</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /audiencia -->
+
+  <!-- ── VIEW: RELATÓRIO ── -->
+  <div class="view" id="v-relatorio">
+
+    <div class="g2 mb">
+      <div class="card flex-col">
+        <div class="card-hd"><div><div class="card-title">Score de Marca</div><div class="card-sub">Performance consolidada — Mai 2026</div></div><span class="badge gold">Mensal</span></div>
+        <div style="display:flex;align-items:center;gap:24px;padding:8px 0 14px;">
+          <div style="position:relative;width:110px;height:110px;flex-shrink:0;">
+            <canvas id="gaugeChart" width="110" height="110"></canvas>
+            <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+              <span class="score-num" id="scoreNum">82</span>
+              <span class="score-lbl">/ 100</span>
+            </div>
+          </div>
+          <div class="m-row" style="flex:1;">
+            <div class="m-item" id="mi0"><div class="m-ic g">📈</div><div class="m-label">Alcance orgânico</div><div class="m-val up">↑ 14.2%</div></div>
+            <div class="m-item" id="mi1"><div class="m-ic g">✓</div><div class="m-label">ROAS acima da meta</div><div class="m-val up">+14.3%</div></div>
+            <div class="m-item" id="mi2"><div class="m-ic a">↗</div><div class="m-label">CPM com leve alta</div><div class="m-val ok">Monitorar</div></div>
+            <div class="m-item" id="mi3"><div class="m-ic g">◎</div><div class="m-label">Engajamento orgânico</div><div class="m-val up">3.9% (+0.6pp)</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card flex-col">
+        <div class="card-hd"><div><div class="card-title">Metas vs Realizado</div><div class="card-sub">Mai 2026 — Progresso</div></div></div>
+        <div class="prog-row" style="margin-top:4px;">
+          <div class="prog-item"><span class="prog-label">Novos seguidores</span><div class="prog-track"><div class="prog-fill" style="background:#682D1B;" data-w="78"></div></div><span class="prog-val">312/400</span></div>
+          <div class="prog-item"><span class="prog-label">Alcance mensal</span><div class="prog-track"><div class="prog-fill" style="background:#C08B5C;" data-w="89"></div></div><span class="prog-val">62K/70K</span></div>
+          <div class="prog-item"><span class="prog-label">Leads qualificados</span><div class="prog-track"><div class="prog-fill" style="background:#3E78C8;" data-w="76"></div></div><span class="prog-val">167/220</span></div>
+          <div class="prog-item"><span class="prog-label">Taxa de engajamento</span><div class="prog-track"><div class="prog-fill" style="background:#2A7A4F;" data-w="100"></div></div><span class="prog-val">3.9% ✓</span></div>
+          <div class="prog-item"><span class="prog-label">Budget investido</span><div class="prog-track"><div class="prog-fill" style="background:#9060B8;" data-w="94"></div></div><span class="prog-val">R$5.2K/5.5K</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-title">Recomendações Estratégicas</div>
+    <div class="rec-list mb" id="recList">
+      <div class="rec" id="ri0"><div class="rec-n">01</div><div class="rec-txt"><strong>Escalar "Retenção Premium" em 25–30%</strong> — ROAS de 4.1× sustentado por 3 semanas. Headroom identificado antes de saturar a audiência atual.</div></div>
+      <div class="rec" id="ri1"><div class="rec-n">02</div><div class="rec-txt"><strong>Revisar criativos de Stories</strong> — Taxa de retenção caiu de 71% para 64%. Testar formato com texto maior e duração máxima de 7 segundos por story.</div></div>
+      <div class="rec" id="ri2"><div class="rec-n">03</div><div class="rec-txt"><strong>Ativar lookalike da base convertida</strong> — 167 conversões no mês criam uma seed list sólida. Lookalike 1% em SP projetado para ampliar alcance qualificado em 18–22%.</div></div>
+      <div class="rec" id="ri3"><div class="rec-n">04</div><div class="rec-txt"><strong>Concentrar publicações entre 19h–21h</strong> — Janela confirmada com 2.1× mais alcance orgânico. Reorganizar calendário editorial priorizando esse horário de Terça a Quinta.</div></div>
+    </div>
+
+    <div class="sec-title">Tendência Histórica</div>
+    <div class="card mb">
+      <div class="card-hd"><div><div class="card-title">Evolução de KPIs — Últimos 6 Meses</div><div class="card-sub">Alcance · ROAS · Engajamento</div></div></div>
+      <div style="height:130px;"><canvas id="trendChart"></canvas></div>
+    </div>
+
+  </div><!-- /relatorio -->
+
+</div><!-- /body-wrap -->
+
+<!-- ══ STATUSBAR ══ -->
+<div class="statusbar">
+  <div class="sbl">
+    <div class="typing"><div class="tdots"><span></span><span></span><span></span></div>Processando em tempo real</div>
+    <div class="sb-sdot"></div>
+    <span>Última sync: agora</span>
+  </div>
+  <div class="sbr">
+    <span>allisson.boiane@yardenlab.com</span>
+    <div class="sb-sdot"></div>
+    <span>Yarden Intelligence v2.1</span>
+  </div>
+</div>
+
+<script>
+// ══════════════════ HELPERS
+const MONTHS = ['Dez','Jan','Fev','Mar','Abr','Mai'];
+const P = {
+  s:'#682D1B', slt:'#8a4028', g:'#C08B5C', glt:'#d4a574',
+  b:'#3E78C8', gr:'#2A7A4F', txt2:'#7A6A65', border:'#E8E3DC', bg:'#F6F2EE'
+};
+const charts = {};
+let currentTab = 'overview';
+
+function tooltip(extra={}) {
+  return { backgroundColor:'#fff', titleColor:'#1C0B09', bodyColor:P.txt2, borderColor:P.border, borderWidth:1, padding:10, titleFont:{size:12,family:"'Cormorant Garamond',serif"}, ...extra };
+}
+function gridStyle() {
+  return { color:'rgba(0,0,0,.045)', drawBorder:false };
+}
+
+// ══════════════════ TAB SWITCH
+function switchTab(id, btn) {
+  if (id === currentTab) return;
+  document.getElementById('v-'+currentTab).classList.remove('active');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  currentTab = id;
+  btn.classList.add('active');
+  document.getElementById('v-'+id).classList.add('active');
+  setTimeout(() => animateView(id), 60);
+}
+
+// ══════════════════ ANIMATE VIEWS
+function animateView(id) {
+  const fns = { overview:animOverview, instagram:animInstagram, metaads:animMetaAds, audiencia:animAudiencia, relatorio:animRelatorio };
+  if (fns[id]) fns[id]();
+}
+
+function animOverview() {
+  document.querySelectorAll('#v-overview .kpi-val').forEach((el,i) => { el.classList.remove('in'); setTimeout(()=>el.classList.add('in'),i*90+80); });
+  [100,68,44,26,15].forEach((w,i) => {
+    const fi=document.getElementById('fi'+i), ff=document.getElementById('ff'+i);
+    if(!fi) return;
+    fi.classList.remove('in');
+    setTimeout(()=>{ fi.classList.add('in'); setTimeout(()=>ff.style.width=w+'%',180); },340+i*150);
+  });
+  ['ins0','ins1','ins2','ins3'].forEach((id,i) => { const el=document.getElementById(id); if(el){el.classList.remove('in'); setTimeout(()=>el.classList.add('in'),550+i*200);} });
+  document.querySelectorAll('#progRow .prog-fill').forEach(el=>{ el.style.width=0; setTimeout(()=>el.style.width=el.getAttribute('data-w')+'%',800); });
+  if(!charts.line) setTimeout(buildLineChart,250);
+  if(!charts.channel) setTimeout(buildChannelChart,400);
+  if(!charts.area) setTimeout(buildAreaChart,550);
+}
+
+function animInstagram() {
+  for(let i=0;i<6;i++){ const el=document.getElementById('igs'+i); if(el){el.classList.remove('in');setTimeout(()=>el.classList.add('in'),80+i*80);} }
+  for(let i=0;i<4;i++){ const el=document.getElementById('pc'+i); if(el){el.classList.remove('in');setTimeout(()=>el.classList.add('in'),350+i*110);} }
+  document.querySelectorAll('#v-instagram .prog-fill').forEach(el=>{ el.style.width=0; setTimeout(()=>el.style.width=el.getAttribute('data-w')+'%',500); });
+  document.querySelectorAll('#v-instagram .roas-fill').forEach(el=>{ el.style.width=0; setTimeout(()=>el.style.width=el.getAttribute('data-w')+'%',900); });
+  if(!charts.bar) setTimeout(buildBarChart,200);
+  if(!charts.day) setTimeout(buildDayChart,350);
+  if(!charts.foll) setTimeout(buildFollChart,450);
+}
+
+function animMetaAds() {
+  document.querySelectorAll('#ads-kpis .kpi-val').forEach((el,i)=>{ el.classList.remove('in'); setTimeout(()=>el.classList.add('in'),80+i*90); });
+  document.querySelectorAll('#v-metaads .roas-fill').forEach(el=>{ el.style.width=0; setTimeout(()=>el.style.width=el.getAttribute('data-w')+'%',600); });
+  document.querySelectorAll('#v-metaads .prog-fill').forEach(el=>{ el.style.width=0; setTimeout(()=>el.style.width=el.getAttribute('data-w')+'%',700); });
+  ['sm0','sm1','sm2'].forEach((id,i)=>{ const el=document.getElementById(id); if(el){el.classList.remove('in');setTimeout(()=>el.classList.add('in'),500+i*120);} });
+  if(!charts.scatter) setTimeout(buildScatterChart,300);
+  if(!charts.budget) setTimeout(buildBudgetChart,420);
+  if(!charts.inv) setTimeout(buildInvChart,520);
+}
+
+function animAudiencia() {
+  for(let i=0;i<7;i++){ const el=document.getElementById('ci'+i); if(el){el.classList.remove('in');setTimeout(()=>{ el.classList.add('in'); setTimeout(()=>{ const f=el.querySelector('.city-fill'); if(f)f.style.width=f.getAttribute('data-w')+'%'; },200); },100+i*100);} }
+  for(let i=0;i<=10;i++){ const el=document.getElementById('it'+i); if(el){el.classList.remove('in');setTimeout(()=>el.classList.add('in'),200+i*60);} }
+  document.querySelectorAll('#v-audiencia .prog-fill').forEach(el=>{ el.style.width=0; setTimeout(()=>el.style.width=el.getAttribute('data-w')+'%',700); });
+  buildHeatmap();
+  if(!charts.donut) setTimeout(buildDonutChart,200);
+  if(!charts.source) setTimeout(buildSourceChart,350);
+}
+
+function animRelatorio() {
+  for(let i=0;i<4;i++){ const mi=document.getElementById('mi'+i); const ri=document.getElementById('ri'+i); if(mi){mi.classList.remove('in');setTimeout(()=>mi.classList.add('in'),120+i*110);} if(ri){ri.classList.remove('in');setTimeout(()=>ri.classList.add('in'),200+i*140);} }
+  document.querySelectorAll('#v-relatorio .prog-fill').forEach(el=>{ el.style.width=0; setTimeout(()=>el.style.width=el.getAttribute('data-w')+'%',600); });
+  if(!charts.gauge) setTimeout(buildGaugeChart,300);
+  if(!charts.trend) setTimeout(buildTrendChart,420);
+}
+
+// ══════════════════ CHART BUILDERS
+function buildLineChart() {
+  const ctx=document.getElementById('lineChart'); if(!ctx||charts.line) return;
+  const g1=ctx.getContext('2d').createLinearGradient(0,0,0,160); g1.addColorStop(0,'rgba(104,45,27,.14)'); g1.addColorStop(1,'rgba(104,45,27,0)');
+  const g2=ctx.getContext('2d').createLinearGradient(0,0,0,160); g2.addColorStop(0,'rgba(192,139,92,.18)'); g2.addColorStop(1,'rgba(192,139,92,0)');
+  charts.line=new Chart(ctx,{ type:'line', data:{ labels:MONTHS, datasets:[
+    { label:'Alcance (K)', data:[38,42,48,54,57,62], borderColor:P.s, backgroundColor:g1, borderWidth:2, pointRadius:4, pointBackgroundColor:P.s, pointBorderColor:'#fff', pointBorderWidth:1.5, tension:.42, fill:true, yAxisID:'y' },
+    { label:'Eng. (%)', data:[3.1,3.2,3.4,3.6,3.8,3.9], borderColor:P.g, backgroundColor:g2, borderWidth:2, pointRadius:4, pointBackgroundColor:P.g, pointBorderColor:'#fff', pointBorderWidth:1.5, tension:.42, fill:true, yAxisID:'y1' }
+  ]}, options:{ responsive:true, maintainAspectRatio:false, animation:{duration:1100,easing:'easeInOutQuart'}, interaction:{mode:'index',intersect:false}, plugins:{ legend:{position:'top',align:'end',labels:{color:P.txt2,font:{size:11.5},boxWidth:8,boxHeight:8,borderRadius:3,useBorderRadius:true,padding:10}}, tooltip:tooltip() }, scales:{ x:{ grid:gridStyle(), ticks:{color:P.txt2,font:{size:11.5}} }, y:{ position:'left', grid:gridStyle(), ticks:{color:P.txt2,font:{size:11.5},callback:v=>v+'K'} }, y1:{ position:'right', grid:{display:false}, ticks:{color:P.txt2,font:{size:11.5},callback:v=>v+'%'} } } } });
+}
+
+function buildChannelChart() {
+  const ctx=document.getElementById('channelChart'); if(!ctx||charts.channel) return;
+  charts.channel=new Chart(ctx,{ type:'doughnut', data:{ labels:['Instagram Orgânico','Meta Ads','Stories','Reels','Outros'], datasets:[{ data:[34,28,18,14,6], backgroundColor:[P.s,P.g,'#3E78C8','#2A7A4F','#D8D5D2'], borderColor:'#F6F2EE', borderWidth:3, hoverOffset:5 }] }, options:{ responsive:true, maintainAspectRatio:false, cutout:'62%', animation:{duration:1000,easing:'easeInOutQuart'}, plugins:{ legend:{position:'right',labels:{color:P.txt2,font:{size:11.5},padding:10,boxWidth:8,boxHeight:8}}, tooltip:tooltip() } } });
+}
+
+function buildAreaChart() {
+  const ctx=document.getElementById('areaChart'); if(!ctx||charts.area) return;
+  const days=Array.from({length:28},(v,i)=>`${i+1}`);
+  const vals=[820,740,950,1100,890,1240,1380,1020,870,1140,1290,1480,1320,1090,960,1380,1560,1420,1190,1070,1350,1620,1480,1290,1150,1380,1520,1640];
+  const g=ctx.getContext('2d').createLinearGradient(0,0,0,100); g.addColorStop(0,'rgba(104,45,27,.12)'); g.addColorStop(1,'rgba(104,45,27,0)');
+  charts.area=new Chart(ctx,{ type:'line', data:{ labels:days, datasets:[{ data:vals, borderColor:P.s, backgroundColor:g, borderWidth:1.5, pointRadius:0, tension:.35, fill:true }] }, options:{ responsive:true, maintainAspectRatio:false, animation:{duration:900}, plugins:{ legend:{display:false}, tooltip:tooltip() }, scales:{ x:{ grid:{display:false}, ticks:{color:P.txt2,font:{size:10},maxTicksLimit:7} }, y:{ grid:gridStyle(), ticks:{color:P.txt2,font:{size:10},callback:v=>v>999?(v/1000).toFixed(1)+'K':v} } } } });
+}
+
+function buildBarChart() {
+  const ctx=document.getElementById('barChart'); if(!ctx||charts.bar) return;
+  charts.bar=new Chart(ctx,{ type:'bar', data:{ labels:['Reels','Carrossel','Feed','Stories','IGTV'], datasets:[{ data:[5.4,4.1,3.2,2.8,1.9], backgroundColor:[P.s,P.slt,P.g,P.glt,'#D8D5D2'], borderRadius:6, borderSkipped:false }] }, options:{ responsive:true, maintainAspectRatio:false, animation:{duration:900,easing:'easeOutQuart'}, plugins:{ legend:{display:false}, tooltip:tooltip({callbacks:{label:ctx=>` ${ctx.raw}K alcance médio`}}) }, scales:{ x:{ grid:{display:false}, ticks:{color:P.txt2,font:{size:11.5}} }, y:{ grid:gridStyle(), ticks:{color:P.txt2,font:{size:11},callback:v=>v+'K'} } } } });
+}
+
+function buildDayChart() {
+  const ctx=document.getElementById('dayChart'); if(!ctx||charts.day) return;
+  charts.day=new Chart(ctx,{ type:'bar', data:{ labels:['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'], datasets:[{ data:[3.2,4.1,4.4,3.9,3.6,2.8,2.4], backgroundColor:[P.slt,P.s,P.s,P.slt,P.slt,P.g,P.g], borderRadius:5 }] }, options:{ responsive:true, maintainAspectRatio:false, animation:{duration:800}, plugins:{ legend:{display:false}, tooltip:tooltip({callbacks:{label:c=>` ${c.raw}% engajamento`}}) }, scales:{ x:{ grid:{display:false}, ticks:{color:P.txt2,font:{size:11}} }, y:{ grid:gridStyle(), ticks:{color:P.txt2,font:{size:10},callback:v=>v+'%'} } } } });
+}
+
+function buildFollChart() {
+  const ctx=document.getElementById('follChart'); if(!ctx||charts.foll) return;
+  const g=ctx.getContext('2d').createLinearGradient(0,0,0,80); g.addColorStop(0,'rgba(192,139,92,.2)'); g.addColorStop(1,'rgba(192,139,92,0)');
+  charts.foll=new Chart(ctx,{ type:'line', data:{ labels:MONTHS, datasets:[{ data:[8160,8390,8610,8840,9010,9240], borderColor:P.g, backgroundColor:g, borderWidth:2, pointRadius:3, pointBackgroundColor:P.g, tension:.4, fill:true }] }, options:{ responsive:true, maintainAspectRatio:false, animation:{duration:900}, plugins:{ legend:{display:false}, tooltip:tooltip() }, scales:{ x:{ grid:{display:false}, ticks:{color:P.txt2,font:{size:11}} }, y:{ grid:gridStyle(), ticks:{color:P.txt2,font:{size:10}} } } } });
+}
+
+function buildScatterChart() {
+  const ctx=document.getElementById('scatterChart'); if(!ctx||charts.scatter) return;
+  charts.scatter=new Chart(ctx,{ type:'bubble', data:{ datasets:[{ label:'Campanhas', data:[{x:2.1,y:2.8,r:11},{x:3.8,y:4.1,r:9},{x:2.9,y:3.4,r:10},{x:1.7,y:1.9,r:7}], backgroundColor:['rgba(104,45,27,.7)','rgba(192,139,92,.75)','rgba(62,120,200,.7)','rgba(216,213,210,.9)'], borderColor:[P.s,P.g,P.b,'#D8D5D2'], borderWidth:2 }] }, options:{ responsive:true, maintainAspectRatio:false, animation:{duration:900,easing:'easeOutQuart'}, plugins:{ legend:{display:false}, tooltip:tooltip({callbacks:{label:c=>` CTR ${c.parsed.x}%  ROAS ${c.parsed.y}×`}}) }, scales:{ x:{ title:{display:true,text:'CTR (%)',color:P.txt2,font:{size:11}}, grid:gridStyle(), ticks:{color:P.txt2,font:{size:11}} }, y:{ title:{display:true,text:'ROAS (×)',color:P.txt2,font:{size:11}}, grid:gridStyle(), ticks:{color:P.txt2,font:{size:11}} } } } });
+}
+
+function buildBudgetChart() {
+  const ctx=document.getElementById('budgetChart'); if(!ctx||charts.budget) return;
+  charts.budget=new Chart(ctx,{ type:'doughnut', data:{ labels:['Awareness','Conversão','Tráfego','Engajamento'], datasets:[{ data:[28,32,26,14], backgroundColor:[P.s,P.g,P.b,'#D8D5D2'], borderColor:'#F6F2EE', borderWidth:3, hoverOffset:5 }] }, options:{ responsive:true, maintainAspectRatio:false, cutout:'60%', animation:{duration:1000}, plugins:{ legend:{position:'right',labels:{color:P.txt2,font:{size:11.5},padding:10,boxWidth:8,boxHeight:8}}, tooltip:tooltip({callbacks:{label:c=>` ${c.raw}% do budget`}}) } } });
+}
+
+function buildInvChart() {
+  const ctx=document.getElementById('invChart'); if(!ctx||charts.inv) return;
+  charts.inv=new Chart(ctx,{ type:'bar', data:{ labels:MONTHS, datasets:[
+    { label:'Investido (R$)', data:[3800,4100,4400,4800,5000,5200], backgroundColor:P.s, borderRadius:4, order:2 },
+    { label:'Receita atrib. (R$)', data:[10100,12200,13800,15200,15900,16640], type:'line', borderColor:P.g, backgroundColor:'transparent', borderWidth:2, pointRadius:3, pointBackgroundColor:P.g, tension:.4, order:1, yAxisID:'y1' }
+  ]}, options:{ responsive:true, maintainAspectRatio:false, animation:{duration:900}, interaction:{mode:'index',intersect:false}, plugins:{ legend:{position:'top',align:'end',labels:{color:P.txt2,font:{size:11},boxWidth:8,padding:10}}, tooltip:tooltip({callbacks:{label:c=>` R$${c.raw.toLocaleString('pt-BR')}`}}) }, scales:{ x:{ grid:{display:false}, ticks:{color:P.txt2,font:{size:11.5}} }, y:{ position:'left', grid:gridStyle(), ticks:{color:P.txt2,font:{size:11},callback:v=>'R$'+(v/1000).toFixed(0)+'K'} }, y1:{ position:'right', grid:{display:false}, ticks:{color:P.txt2,font:{size:11},callback:v=>'R$'+(v/1000).toFixed(0)+'K'} } } } });
+}
+
+function buildDonutChart() {
+  const ctx=document.getElementById('donutChart'); if(!ctx||charts.donut) return;
+  charts.donut=new Chart(ctx,{ type:'doughnut', data:{ labels:['Mulheres 25–34','Mulheres 35–44','Homens 35–44','Outros'], datasets:[{ data:[34,26,19,21], backgroundColor:[P.s,P.g,'#D8D5D2','#EAE5DF'], borderColor:'#F6F2EE', borderWidth:3, hoverOffset:5 }] }, options:{ responsive:true, maintainAspectRatio:false, cutout:'64%', animation:{duration:1100,easing:'easeInOutQuart'}, plugins:{ legend:{display:false}, tooltip:tooltip() } } });
+}
+
+function buildHeatmap() {
+  const grid=document.getElementById('hmGrid'); if(!grid||grid.dataset.built) return;
+  grid.dataset.built='1';
+  const vals=[2,3,3,2,4,3,2, 3,4,5,4,5,4,3, 2,3,4,4,6,5,3];
+  vals.forEach((v,i)=>{ const cell=document.createElement('div'); cell.className='hm-cell'; cell.style.background=`rgba(104,45,27,${0.08+(v/6)*0.82})`; if(v>=5) cell.textContent='★'; grid.appendChild(cell); setTimeout(()=>cell.classList.add('in'),280+i*30); });
+}
+
+function buildSourceChart() {
+  const ctx=document.getElementById('sourceChart'); if(!ctx||charts.source) return;
+  charts.source=new Chart(ctx,{ type:'bar', data:{ labels:['Busca','Perfil direto','Hashtags','Reels','Stories','Explore'], datasets:[{ data:[28,22,18,16,10,6], backgroundColor:[P.s,P.slt,P.g,P.glt,P.b,'#D8D5D2'], borderRadius:5, borderSkipped:false }] }, options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, animation:{duration:900}, plugins:{ legend:{display:false}, tooltip:tooltip({callbacks:{label:c=>` ${c.raw}%`}}) }, scales:{ x:{ grid:gridStyle(), ticks:{color:P.txt2,font:{size:11},callback:v=>v+'%'} }, y:{ grid:{display:false}, ticks:{color:P.txt2,font:{size:11.5}} } } } });
+}
+
+function buildGaugeChart() {
+  const ctx=document.getElementById('gaugeChart'); if(!ctx||charts.gauge) return;
+  charts.gauge=new Chart(ctx,{ type:'doughnut', data:{ datasets:[{ data:[82,18], backgroundColor:[P.s,'#F0ECE7'], borderWidth:0, circumference:270, rotation:225 }] }, options:{ responsive:false, cutout:'74%', animation:{duration:1200,easing:'easeInOutQuart'}, plugins:{legend:{display:false},tooltip:{enabled:false}} } });
+}
+
+function buildTrendChart() {
+  const ctx=document.getElementById('trendChart'); if(!ctx||charts.trend) return;
+  charts.trend=new Chart(ctx,{ type:'line', data:{ labels:MONTHS, datasets:[
+    { label:'Alcance (K)', data:[38,42,48,54,57,62], borderColor:P.s, borderWidth:2, pointRadius:3, tension:.4, fill:false },
+    { label:'ROAS (×)', data:[2.4,2.6,2.8,2.9,3.1,3.2], borderColor:P.g, borderWidth:2, pointRadius:3, tension:.4, fill:false, yAxisID:'y1' },
+    { label:'Eng. (%)', data:[3.1,3.2,3.4,3.6,3.8,3.9], borderColor:P.b, borderWidth:2, pointRadius:3, tension:.4, fill:false, yAxisID:'y2' }
+  ]}, options:{ responsive:true, maintainAspectRatio:false, animation:{duration:900,easing:'easeOutQuart'}, interaction:{mode:'index',intersect:false}, plugins:{ legend:{position:'top',align:'end',labels:{color:P.txt2,font:{size:11.5},boxWidth:8,padding:10}}, tooltip:tooltip() }, scales:{ x:{ grid:gridStyle(), ticks:{color:P.txt2,font:{size:11.5}} }, y:{ position:'left', grid:gridStyle(), ticks:{color:P.txt2,font:{size:11},callback:v=>v+'K'} }, y1:{ position:'right', grid:{display:false}, ticks:{color:P.txt2,font:{size:11},callback:v=>v+'×'} }, y2:{display:false} } } });
+}
+
+// ══════════════════ PERIOD BUTTONS
+document.querySelectorAll('.pb').forEach(btn=>{ btn.addEventListener('click',function(){ document.querySelectorAll('.pb').forEach(b=>b.classList.remove('active')); this.classList.add('active'); }); });
+
+// ══════════════════ INIT
+window.addEventListener('load',()=>{ setTimeout(()=>animOverview(),200); });
+</script>
+</body>
+</html>
